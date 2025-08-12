@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<title>音楽付きポモドーロタイマー</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    padding: 40px;
+    background: #f0f8ff;
+  }
+  #timer {
+    font-size: 60px;
+    margin: 20px 0;
+  }
+  button {
+    font-size: 18px;
+    padding: 10px 20px;
+    margin: 10px;
+    cursor: pointer;
+  }
+  input {
+    font-size: 18px;
+    width: 60px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+  <h1>音楽付きタイマー</h1>
+
+  <div>
+    作業時間（分）：<input type="number" id="workMin" value="25" min="1" max="120" />  
+    休憩時間（分）：<input type="number" id="breakMin" value="5" min="1" max="60" />
+  </div>
+
+  <div id="timer">25:00</div>
+  <div id="status">作業中</div>
+
+  <button id="startBtn">スタート</button>
+  <button id="stopBtn" disabled>ストップ</button>
+  <button id="resetBtn" disabled>リセット</button>
+
+  <!-- スタート音（短いビープ音） -->
+  <audio id="workSound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+
+  <!-- 休憩音（別の音） -->
+  <audio id="breakSound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
+
+<script>
+  let workTime, breakTime;
+  let timerInterval;
+  let isWorking = true; // 今作業中か休憩中か
+  let totalSeconds;
+
+  const timerDisplay = document.getElementById('timer');
+  const statusDisplay = document.getElementById('status');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  const workSound = document.getElementById('workSound');
+  const breakSound = document.getElementById('breakSound');
+
+  function updateTimer() {
+    let minutes = Math.floor(totalSeconds / 60);
+    let seconds = totalSeconds % 60;
+    timerDisplay.textContent = 
+      minutes.toString().padStart(2,'0') + ":" + seconds.toString().padStart(2,'0');
+  }
+
+  function switchMode() {
+    isWorking = !isWorking;
+    if (isWorking) {
+      totalSeconds = workTime * 60;
+      statusDisplay.textContent = "作業中";
+      workSound.play();
+    } else {
+      totalSeconds = breakTime * 60;
+      statusDisplay.textContent = "休憩中";
+      breakSound.play();
+    }
+    updateTimer();
+  }
+
+  function tick() {
+    if (totalSeconds > 0) {
+      totalSeconds--;
+      updateTimer();
+    } else {
+      switchMode();
+    }
+  }
+
+  startBtn.onclick = () => {
+    workTime = parseInt(document.getElementById('workMin').value);
+    breakTime = parseInt(document.getElementById('breakMin').value);
+    if (isNaN(workTime) || workTime <= 0 || isNaN(breakTime) || breakTime <= 0) {
+      alert('正しい時間を入力してください');
+      return;
+    }
+
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    resetBtn.disabled = false;
+
+    if (!timerInterval) {
+      if (isWorking && !totalSeconds) totalSeconds = workTime * 60;
+      if (!isWorking && !totalSeconds) totalSeconds = breakTime * 60;
+      updateTimer();
+      if(totalSeconds === workTime * 60) workSound.play();
+      else breakSound.play();
+      timerInterval = setInterval(tick, 1000);
+    }
+  };
+
+  stopBtn.onclick = () => {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+  };
+
+  resetBtn.onclick = () => {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    isWorking = true;
+    workTime = parseInt(document.getElementById('workMin').value);
+    breakTime = parseInt(document.getElementById('breakMin').value);
+    totalSeconds = workTime * 60;
+    updateTimer();
+    statusDisplay.textContent = "作業中";
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    resetBtn.disabled = true;
+  };
+
+  // 初期セット
+  workTime = parseInt(document.getElementById('workMin').value);
+  breakTime = parseInt(document.getElementById('breakMin').value);
+  totalSeconds = workTime * 60;
+  updateTimer();
+</script>
+</body>
+</html>
